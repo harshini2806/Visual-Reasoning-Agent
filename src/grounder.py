@@ -240,23 +240,26 @@ class Grounder:
             self._load_gdino()
             # GDINO expects a period-terminated text prompt
             text = phrase.rstrip(".") + "."
-            inputs = self._gdino_processor(
+            raw_inputs = self._gdino_processor(
                 images=image, text=text, return_tensors="pt"
-            ).to(self._gdino.device)
+            )
+            # Move tensors individually — avoids BatchEncoding.to() shape bug
+            device = self._gdino.device
+            inputs = {k: v.to(device) for k, v in raw_inputs.items()}
 
             with torch.no_grad():
                 outputs = self._gdino(**inputs)
 
             results = self._gdino_processor.post_process_grounded_object_detection(
                 outputs,
-                inputs.input_ids,
+                raw_inputs.input_ids,
                 box_threshold=self.box_threshold,
                 text_threshold=self.text_threshold,
                 target_sizes=[image.size[::-1]],  # (height, width)
             )[0]
 
             if len(results["boxes"]) == 0:
-                return None
+                return None, 0.0
 
             # Pick best-scoring box
             scores = results["scores"].cpu().tolist()
@@ -281,9 +284,19 @@ class Grounder:
             self._load_vlm()
             ctx_image = crop if crop is not None else image
             prompt = f"Question: {sub_question} Answer:"
-            inputs = self._vlm_processor(
+            raw_inputs = self._vlm_processor(
                 images=ctx_image, text=prompt, return_tensors="pt"
-            ).to(self._vlm.device, torch.float16 if not self.load_in_8bit else torch.float32)
+            )
+            # Move tensors individually to avoid BatchEncoding.to(device, dtype) shape bug.
+            # pixel_values needs float cast; input_ids / attention_mask must stay as int.
+            device = self._vlm.device
+            vlm_dtype = torch.float16 if not self.load_in_8bit else torch.float32
+            inputs = {}
+            for k, v in raw_inputs.items():
+                if k == "pixel_values":
+                    inputs[k] = v.to(device, dtype=vlm_dtype)
+                else:
+                    inputs[k] = v.to(device)
 
             with torch.no_grad():
                 generated = self._vlm.generate(**inputs, max_new_tokens=64)
