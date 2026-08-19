@@ -1,0 +1,31 @@
+# Visual Reasoning Agent — Dependencies
+# Install: pip install -r requirements.txt
+# For GPU: ensure CUDA 11.8+ is available
+
+# Core DL
+torch>=2.1.0
+torchvision>=0.16.0
+
+# HuggingFace ecosystem
+transformers>=4.40.0
+accelerate>=0.27.0
+bitsandbytes>=0.42.0          # 4-bit / 8-bit quantization
+datasets>=2.18.0
+huggingface-hub>=0.22.0
+
+# Grounding DINO
+groundingdino-py>=0.4.0       # pip install groundingdino-py
+# Fallback: transformers AutoModel supports grounding-dino-tiny directly
+
+# Vision / image processing
+Pillow>=10.2.0
+opencv-python>=4.9.0.80
+matplotlib>=3.8.0
+
+# Demo UI
+gradio>=4.29.0
+
+# Utilities
+numpy>=1.26.0
+scipy>=1.12.0
+tqdm>=4.66.0

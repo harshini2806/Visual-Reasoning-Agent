@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Environments
+.env
+.venv
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# HuggingFace model cache (large — don't commit)
+~/.cache/huggingface/
+.cache/
+
+# Evaluation output (generated)
+eval/results.json
+
+# Generated images
+output*.png
+output*.jpg
+
+# OS
+.DS_Store
+Thumbs.db
