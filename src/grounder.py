@@ -107,7 +107,8 @@ def extract_noun_phrase(sub_question: str, llm=None, tokenizer=None) -> str:
                 "Output ONLY the noun phrase, nothing else.\n"
                 f"Question: {sub_question}\nNoun phrase:"
             )
-            inputs = tokenizer(prompt, return_tensors="pt").to(llm.device)
+            raw_inputs = tokenizer(prompt, return_tensors="pt")
+            inputs = {k: v.to(llm.device) for k, v in raw_inputs.items()}
             with torch.no_grad():
                 out = llm.generate(
                     **inputs,
