@@ -225,14 +225,14 @@ class Aggregator:
                 add_generation_prompt=True,
                 return_tensors="pt",
             )
-            if hasattr(res, "input_ids"):
-                input_ids = res.input_ids.to(self._model.device)
-            elif isinstance(res, dict):
+            if isinstance(res, torch.Tensor):
+                input_ids = res.to(self._model.device)
+            elif isinstance(res, dict) or hasattr(res, "data"):
                 input_ids = res["input_ids"].to(self._model.device)
             else:
-                input_ids = res.to(self._model.device)
+                input_ids = torch.tensor(res).unsqueeze(0).to(self._model.device)
         except Exception:
-            input_ids = self._tokenizer(prompt, return_tensors="pt").input_ids.to(
+            input_ids = self._tokenizer(prompt, return_tensors="pt")["input_ids"].to(
                 self._model.device
             )
 

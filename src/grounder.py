@@ -108,17 +108,17 @@ def extract_noun_phrase(sub_question: str, llm=None, tokenizer=None) -> str:
                 f"Question: {sub_question}\nNoun phrase:"
             )
             raw_inputs = tokenizer(prompt, return_tensors="pt")
-            inputs = {k: v.to(llm.device) for k, v in raw_inputs.items()}
+            input_ids = raw_inputs["input_ids"].to(llm.device)
             with torch.no_grad():
                 out = llm.generate(
-                    **inputs,
+                    input_ids,
                     max_new_tokens=15,
                     do_sample=False,
                     temperature=None,
                     top_p=None,
                     pad_token_id=tokenizer.eos_token_id,
                 )
-            new_ids = out[0][inputs["input_ids"].shape[-1]:]
+            new_ids = out[0][input_ids.shape[-1]:]
             phrase = tokenizer.decode(new_ids, skip_special_tokens=True).strip()
             # Sanity: reject if too long or empty
             if 1 <= len(phrase.split()) <= 6:
@@ -251,13 +251,22 @@ class Grounder:
             with torch.no_grad():
                 outputs = self._gdino(**inputs)
 
-            results = self._gdino_processor.post_process_grounded_object_detection(
-                outputs,
-                raw_inputs.input_ids,
-                box_threshold=self.box_threshold,
-                text_threshold=self.text_threshold,
-                target_sizes=[image.size[::-1]],  # (height, width)
-            )[0]
+            try:
+                results = self._gdino_processor.post_process_grounded_object_detection(
+                    outputs,
+                    raw_inputs.input_ids,
+                    box_threshold=self.box_threshold,
+                    text_threshold=self.text_threshold,
+                    target_sizes=[image.size[::-1]],  # (height, width)
+                )[0]
+            except TypeError:
+                results = self._gdino_processor.post_process_grounded_object_detection(
+                    outputs,
+                    input_ids=raw_inputs.input_ids,
+                    threshold=self.box_threshold,
+                    text_threshold=self.text_threshold,
+                    target_sizes=[image.size[::-1]],  # (height, width)
+                )[0]
 
             if len(results["boxes"]) == 0:
                 return None, 0.0
